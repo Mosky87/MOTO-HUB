@@ -66,6 +66,7 @@ import io.motohub.android.ui.components.MotoHubCardGroup
 import io.motohub.android.ui.components.MotoHubDetailScreen
 import io.motohub.android.ui.components.MotoHubRadioRow
 import io.motohub.android.feature.controls.HandlebarPressHud
+import io.motohub.android.safety.CrashDetectionLabCard
 import io.motohub.android.ui.components.ToggleRow
 
 private enum class SettingsDetail {
@@ -676,6 +677,7 @@ private fun DiagnosticsDetail(
                 ProjectionEventLog.record("SETTINGS", "Press banner changed to enabled=$it.")
             }
         )
+        CrashDetectionLabCard()
     }
 }
 

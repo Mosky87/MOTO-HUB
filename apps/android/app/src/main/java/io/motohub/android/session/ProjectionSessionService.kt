@@ -58,8 +58,12 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
+import io.motohub.android.safety.CrashDetectionMonitor
+import io.motohub.android.safety.CrashDetectionPreferences
+
 /** Foreground owner of the Android grant, AVC encoder and active T-Box session. */
 class ProjectionSessionService : Service() {
+    private val crashMonitor by lazy { CrashDetectionMonitor(this, "Mirroring") }
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -191,6 +195,9 @@ class ProjectionSessionService : Service() {
     private suspend fun startCapture(resultCode: Int, resultData: Intent) {
         if (stopping || !capturing.compareAndSet(false, true)) return
         ProjectionRuntime.publish(ProjectionRuntimeState.Starting)
+        if (CrashDetectionPreferences.isEnabled(this)) {
+            crashMonitor.start()
+        }
         // Deliberately not named after a family: this runs before the session handle is in hand,
         // so the only honest word here is the neutral one. "EasyConn" was wrong on every KOVE.
         ProjectionEventLog.record("SERVICE", "Starting the dashboard handshake.")
@@ -659,6 +666,7 @@ class ProjectionSessionService : Service() {
         jpegSource?.stop()
         jpegSource = null
         adaptiveVideoController.reset()
+        crashMonitor.stop()
         mediaProjection?.unregisterCallback(projectionCallback)
         if (stopProjection) mediaProjection?.stop()
         mediaProjection = null

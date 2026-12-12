@@ -204,6 +204,11 @@
             android:name=".tbox.TBoxWifiRejoinService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- Phase 1 dry-run crash detection: handles the "I'm OK" action from the local check-in notification. -->
+        <receiver
+            android:name=".safety.CrashCheckInReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

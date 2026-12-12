@@ -72,8 +72,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+import io.motohub.android.safety.CrashDetectionMonitor
+import io.motohub.android.safety.CrashDetectionPreferences
+
 /** Owns the Android Auto loopback receiver and its independent T-Box video pipeline. */
 class AndroidAutoSessionService : Service(), AndroidAutoPreviewController {
+    private val crashMonitor by lazy { CrashDetectionMonitor(this, "Android Auto") }
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var compositor: AaCompositor? = null
     private var receiver: AaReceiver? = null
@@ -215,6 +219,9 @@ class AndroidAutoSessionService : Service(), AndroidAutoPreviewController {
         acquireWakeLock()
         streamingLocks.acquire()
         AndroidAutoRuntime.publish(AndroidAutoRuntimeState.Preparing)
+        if (CrashDetectionPreferences.isEnabled(this)) {
+            crashMonitor.start()
+        }
         ProjectionRuntime.publish(ProjectionRuntimeState.Starting)
         receiverPreparationJob = serviceScope.launch { prepareReceiver() }
         return START_STICKY
@@ -1501,6 +1508,7 @@ class AndroidAutoSessionService : Service(), AndroidAutoPreviewController {
         jpegSource?.stop()
         jpegSource = null
         adaptiveVideoController.reset()
+        crashMonitor.stop()
         videoStreamStartRequested.set(false)
         tBoxTouchTransform = null
         releaseWakeLock()
